@@ -1,106 +1,49 @@
-import { useState } from 'react'
-import { useQuery } from 'react-query'
-// Components
-import Item from './Item/Item';
+import { useState } from 'react';
 import Cart from './Cart/Cart';
-import Drawer from '@mui/material/Drawer';
-import LinearProgress from '@mui/material/LinearProgress';
-import Grid from '@mui/material/Grid';
-import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
-import Badge from '@mui/material/Badge';
-// Styles
-import { Wrapper, StyledButton } from './App.styles';
-// Types
-export type CartItemType = {
-  id: number;
-  category: string;
-  description: string;
-  image: string;
-  price: number;
-  title: string;
-  amount: number;
-}
+import Item from './Item/Item';
+import { CartItem, Category, categories, Product, products } from './catalog';
+import './store.css';
 
-const getProducts = async (): Promise<CartItemType[]> => 
-await (await fetch('https://fakestoreapi.com/products')).json();
+const filters: Array<'All' | Category> = ['All', ...categories];
 
-const App = () => {
-  const [cartOpen, setCartOpen] = useState(false);
-  const [cartItems, setCartItems] = useState([] as CartItemType[]);
-  const { data, isLoading, error } = useQuery<CartItemType[]>(
-    'products', 
-    getProducts
-    );
-  console.log(data);
-
-
-  const getTotalItems = (items: CartItemType[]) => 
-    items.reduce((ack: number, item)=> ack + item.amount, 0);
-
-
-  const handleAddToCart = (clickedItem: CartItemType) => {
-    setCartItems(prev => {
-      // 1. Is the item already added in the cart?
-      const isItemInCart = prev.find(item => item.id === clickedItem.id);
-
-      if (isItemInCart) {
-        return prev.map(item => 
-          item.id === clickedItem.id 
-            ? { ...item, amount: item.amount + 1 } 
-            : item
-        );
-      }
-      // First time the item is added
-      return [...prev, { ...clickedItem, amount: 1}];
-    });
+export default function App() {
+  const [filter, setFilter] = useState<'All' | Category>('All');
+  const [bag, setBag] = useState<CartItem[]>([]);
+  const [lastAdded, setLastAdded] = useState('');
+  const count = bag.reduce((sum, item) => sum + item.amount, 0);
+  const selection = filter === 'All' ? products : products.filter(product => product.category === filter);
+  const add = (product: Product) => {
+    setBag(lines => lines.some(line => line.id === product.id)
+      ? lines.map(line => line.id === product.id ? {...line, amount: line.amount + 1} : line)
+      : [...lines, {...product, amount: 1}]);
+    setLastAdded(`${product.title} added to your bag.`);
   };
-
-  const handleRemoveFromCart = (id: number) => {
-    setCartItems(prev => (
-
-      prev.reduce((ack, item) => {
-
-        if(item.id === id) {
-
-          if (item.amount === 1) return ack;
-
-          return [...ack, { ...item, amount: item.amount - 1}];
-
-        } else {
-
-          return [...ack, item];
-        }
-      }, [] as CartItemType[])
-    )
-    )}
-
-
-  if (isLoading) return <LinearProgress />;
-  if (error) return <div>Something went wrong .. </div>;
-  
-    return (
-      <Wrapper>
-         <Drawer anchor='right' open={cartOpen} onClose={() => setCartOpen(false)}>
-         <Cart 
-         cartItems={cartItems}
-         addToCart={handleAddToCart}
-         removeFromCart={handleRemoveFromCart}
-         />
-        </Drawer>
-        <StyledButton onClick={() => setCartOpen(true)}>
-          <Badge badgeContent={getTotalItems(cartItems)} color='error'>
-            <AddShoppingCartIcon />
-          </Badge>
-        </StyledButton>
-        <Grid container spacing={3}>
-          {data?.map(item => (
-             <Grid item key={item.id} xs={12} sm={4}>
-              <Item item={item} handleAddToCart={handleAddToCart}/>
-             </Grid>
-          ))}
-        </Grid>
-      </Wrapper>
-  );
-};
-
-export default App;
+  const remove = (id: number) => setBag(lines => lines.flatMap(line =>
+    line.id === id ? line.amount > 1 ? [{...line, amount: line.amount - 1}] : [] : [line]));
+  return <>
+    <header className="site-header">
+      <div className="shell site-bar">
+        <a href="#top" className="brand"><span aria-hidden="true">JS</span> Santana Studio</a>
+        <Cart lines={bag} count={count} add={add} remove={remove} complete={() => {setBag([]); setLastAdded('');}}/>
+      </div>
+    </header>
+    <main className="shell" id="top">
+      <section className="hero">
+        <p className="eyebrow">THE EVERYDAY EDIT · 01</p>
+        <h1>Good things<br/>to wear out.</h1>
+        <p>Six illustrated staples. Designed as a storefront demo, from first browse to checkout.</p>
+        <a href="#collection">Explore the collection ↓</a>
+        <span className="hero-mark" aria-hidden="true">SS</span>
+      </section>
+      <section id="collection" aria-labelledby="collection-title">
+        <div className="collection-top"><div><p className="eyebrow">THE DEMO CATALOG</p><h2 id="collection-title">The collection</h2></div><p>{selection.length} {selection.length === 1 ? 'style' : 'styles'}</p></div>
+        <div className="filters" role="group" aria-label="Filter by category">
+          {filters.map(name => <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}
+        </div>
+        <p role="status" className="bag-status">{lastAdded}</p>
+        <div className="product-grid">{selection.map(product => <Item key={product.id} {...{product, add}}/>)}</div>
+      </section>
+    </main>
+    <footer className="shell footer">Santana Studio <span>Portfolio demo · No real orders or payments</span></footer>
+  </>;
+}

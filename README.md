@@ -1,17 +1,11 @@
-# This is a shopping cart app built with both that uses a free open API for dummy data to add the items in the shop. React-Query hooks is used for fetching the data from the API.
+# Santana Studio demo shop
 
----
+A React + TypeScript storefront with six original, bundled sample products and SVG illustrations. The catalog works without an external API or account.
 
-### Technology used:
-- React
-- Typescript
-- Material UI/Styled Components
+```sh
+npm ci
+npm start
+npm run build
+```
 
----
-
-### How to run app:
-- Run an npm insall in the terminal 
-- npm run start
-- Open browser to `http://localhost:3000/`
-
-Deployed with Cloudflare
+The production build is under `build/` and can be hosted at a subpath. Browse a category, add products to the bag, change quantities, and preview the simulated checkout. No real order, address, payment, telemetry, or network submission is involved.

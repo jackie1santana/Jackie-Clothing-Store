@@ -1,46 +1,15 @@
-import Button from '@mui/material/Button';
-// Types
-import { CartItemType } from '../App';
-// Styles
-import { Wrapper } from './CartItem.styles';
+import { CartItem as Line, money, Product } from '../catalog';
 
-type Props = {
-    item: CartItemType;
-    addToCart: (clickedItem: CartItemType) => void;
-    removeFromCart: (id: number) => void;
-
+export default function CartItem({item, add, remove}: {item: Line; add: (product: Product) => void; remove: (id: number) => void}) {
+  return <li className="cart-line">
+    <div><h3>{item.title}</h3><p>{money(item.price)} each</p></div>
+    <div>
+      <div className="quantity" aria-label={`Quantity for ${item.title}`}>
+        <button type="button" aria-label={`Remove one ${item.title}`} onClick={() => remove(item.id)}>−</button>
+        <output aria-label={`${item.title} quantity`}>{item.amount}</output>
+        <button type="button" aria-label={`Add one ${item.title}`} onClick={() => add(item)}>+</button>
+      </div>
+      <p className="line-total">{money(item.amount * item.price)}</p>
+    </div>
+  </li>;
 }
-
-const CartItem: React.FC<Props> = ({ item, addToCart, removeFromCart }) => (
-    <Wrapper>
-            <div>
-            <h3>{item.title}</h3>
-            <div className="information">
-                <p>Price: ${item.price}</p>
-                <p>Total: ${(item.amount * item.price).toFixed(2)}</p>
-            </div>
-            <div className="buttons">
-                <Button
-                  size="small"
-                  disableElevation variant="contained"
-                  onClick={() => removeFromCart(item.id)}
-                  >
-                    -
-                  </Button>
-                <p>{item.amount}</p>
-                 <Button
-                 size="small"
-                 disableElevation variant="contained"
-                 onClick={() => addToCart(item)}
-                 >
-                   +
-                 </Button>
-            </div>
-        </div>
-        <img src={item.image} alt={item.title} />
-    </Wrapper>
-);
-
-
-export default CartItem;
-
